@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp"
+    android:height="26dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- High-contrast monochrome desktop arrow cursor with tip at (2, 2) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round"
+        android:pathData="M2,2 L2,18.5 L6.8,14.1 L10.2,21.4 L12.9,20.2 L9.5,13 L15.8,13 Z" />
+</vector>

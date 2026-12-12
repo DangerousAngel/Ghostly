@@ -196,6 +196,16 @@
                 android:layout_height="46dp"
                 android:text="@string/desktop_mode"
                 android:textColor="@color/ghost_text_primary" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingBottom="4dp"
+                android:text="@string/desktop_mode_desc"
+                android:textColor="@color/ghost_text_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- In-App Isolated VPN Section -->

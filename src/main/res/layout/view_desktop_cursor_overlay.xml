@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/desktopOverlayRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clickable="false"
+    android:focusable="false"
+    android:visibility="gone">
+
+    <!-- Click Feedback Ring (Non-blocking: pointer-events none equivalent) -->
+    <View
+        android:id="@+id/cursorPulseRing"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="@drawable/bg_cursor_pulse"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone" />
+
+    <!-- On-Screen Virtual Cursor Graphic (Always non-intercepting) -->
+    <da.ghostly.com.VirtualCursorView
+        android:id="@+id/virtualCursorView"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:contentDescription="@string/cursor_bar_label"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_desktop_cursor"
+        android:visibility="gone" />
+
+    <!-- Dismiss Scrim & In-App Context Menu Fallback -->
+    <FrameLayout
+        android:id="@+id/contextMenuScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#33000000"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/contextMenuCard"
+            android:layout_width="232dp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_floating_bar"
+            android:clickable="true"
+            android:elevation="12dp"
+            android:focusable="false"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <TextView
+                android:id="@+id/tvContextMenuHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="middle"
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="2dp"
+                android:singleLine="true"
+                android:text="@string/ctx_page_actions"
+                android:textColor="@color/ghost_text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvContextMenuSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp"
+                android:textColor="@color/ghost_text_secondary"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:background="@color/ghost_border" />
+
+            <ScrollView
+                android:id="@+id/contextMenuScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fadeScrollbars="false"
+                android:scrollbarThumbVertical="@color/ghost_border">
+
+                <LinearLayout
+                    android:id="@+id/contextMenuItemsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Compact Floating Cursor Control Bar (pointer-events: auto on controls) -->
+    <LinearLayout
+        android:id="@+id/floatingControlBar"
+        android:layout_width="220dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_floating_bar"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:visibility="gone">
+
+        <!-- Drag Handle Header + Coordinates + Collapse/Close -->
+        <LinearLayout
+            android:id="@+id/cursorBarDragHandle"
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:clickable="true"
+            android:focusable="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.06"
+                android:text="::"
+                android:textColor="@color/ghost_text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCursorCoords"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="monospace"
+                android:singleLine="true"
+                android:text="0, 0"
+                android:textColor="@color/ghost_text_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/btnCollapseCursorBar"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="false"
+                android:gravity="center"
+                android:text="−"
+                android:textColor="@color/ghost_text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnCloseDesktopCursor"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="2dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/ctx_disable_desktop"
+                android:focusable="false"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_close" />
+        </LinearLayout>
+
+        <!-- Trackpad Pad (Drag to aim cursor) -->
+        <FrameLayout
+            android:id="@+id/trackpadArea"
+            android:layout_width="match_parent"
+            android:layout_height="84dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_trackpad"
+            android:clickable="true"
+            android:focusable="false">
+
+            <!-- Subtle crosshair guides -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_gravity="center_vertical"
+                android:background="#1AFFFFFF" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_gravity="center_horizontal"
+                android:background="#1AFFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:letterSpacing="0.06"
+                android:text="@string/trackpad_hint"
+                android:textColor="@color/ghost_text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <!-- Left Click / Right Click Action Buttons (LTR so Left stays left & Right stays right) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layoutDirection="ltr"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnLeftClick"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_button_dark"
+                android:focusable="false"
+                android:minHeight="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:singleLine="true"
+                android:text="@string/left_click"
+                android:textAllCaps="false"
+                android:textColor="@color/ghost_text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnRightClick"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_button_dark"
+                android:focusable="false"
+                android:minHeight="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:singleLine="true"
+                android:text="@string/right_click"
+                android:textAllCaps="false"
+                android:textColor="@color/ghost_text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+</FrameLayout>

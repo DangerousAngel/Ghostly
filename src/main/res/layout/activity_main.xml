@@ -95,6 +95,17 @@
                 android:padding="6dp"
                 android:src="@drawable/ic_refresh" />
         </LinearLayout>
+
+        <!-- Desktop Version Toggle (Enables Desktop UA + Virtual Cursor & Click Controls) -->
+        <ImageButton
+            android:id="@+id/desktopModeBtn"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="2dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desktop_mode"
+            android:padding="8dp"
+            android:src="@drawable/ic_desktop" />
     </LinearLayout>
 
     <!-- Top Loading Progress Bar -->
@@ -296,5 +307,14 @@
             layout="@layout/view_expert_error"
             android:visibility="gone" />
     </FrameLayout>
+
+    <!-- Desktop Version Virtual Cursor & Floating Click Controls Overlay -->
+    <include
+        android:id="@+id/desktopOverlayRoot"
+        layout="@layout/view_desktop_cursor_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@id/bottomDivider"
+        android:layout_below="@id/topDivider" />
 
 </RelativeLayout>

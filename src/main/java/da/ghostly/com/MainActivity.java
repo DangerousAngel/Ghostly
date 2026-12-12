@@ -65,7 +65,9 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
     private ImageView lockIcon;
     private EditText urlEditText;
     private ImageButton refreshOrStopBtn;
+    private ImageButton desktopModeBtn;
     private ProgressBar progressBar;
+    private DesktopCursorController desktopCursorController;
 
     // Content UI
     private FrameLayout tabContainer;
@@ -109,7 +111,9 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
 
         settings = new GhostSettings(this);
         initViews();
+        initDesktopCursorController();
         setupListeners();
+        applyDesktopVersionMode(settings.isDesktopMode(), false, false);
 
         // Register In-App VPN State Listener
         GhostVpnManager.getInstance(this).addListener(this);
@@ -151,6 +155,7 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
         lockIcon = findViewById(R.id.lockIcon);
         urlEditText = findViewById(R.id.urlEditText);
         refreshOrStopBtn = findViewById(R.id.refreshOrStopBtn);
+        desktopModeBtn = findViewById(R.id.desktopModeBtn);
         progressBar = findViewById(R.id.progressBar);
 
         tabContainer = findViewById(R.id.tabContainer);
@@ -187,6 +192,11 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
     private void setupListeners() {
         // Shield Info Dialog
         shieldBtn.setOnClickListener(v -> showShieldInfoDialog());
+
+        // Desktop Version Toggle (Desktop UA + Virtual Cursor & Left/Right Click Controls)
+        if (desktopModeBtn != null) {
+            desktopModeBtn.setOnClickListener(v -> toggleDesktopVersionMode());
+        }
 
         // In-App VPN Indicator
         if (vpnIndicatorBadge != null) {
@@ -412,6 +422,9 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
                     refreshOrStopBtn.setImageResource(R.drawable.ic_refresh);
                     updateLockIcon(pageUrl);
                     updateNavigationButtons();
+                    if (desktopCursorController != null) {
+                        desktopCursorController.onActiveTabOrPageChanged();
+                    }
                 }
                 tab.setUrl(pageUrl);
             }
@@ -502,6 +515,9 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
         }
 
         updateNavigationButtons();
+        if (desktopCursorController != null) {
+            desktopCursorController.onActiveTabOrPageChanged();
+        }
     }
 
     public void closeTab(int index) {
@@ -590,6 +606,9 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
         progressBar.setVisibility(View.GONE);
         refreshOrStopBtn.setImageResource(R.drawable.ic_refresh);
         updateNavigationButtons();
+        if (desktopCursorController != null) {
+            desktopCursorController.onActiveTabOrPageChanged();
+        }
     }
 
     // ==========================================
@@ -623,6 +642,9 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
         String fullReport = generateTechnicalReport(errorCode, description, failingUrl);
         if (tvTerminalLog != null) {
             tvTerminalLog.setText(fullReport);
+        }
+        if (desktopCursorController != null) {
+            desktopCursorController.onActiveTabOrPageChanged();
         }
     }
 
@@ -736,7 +758,7 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
         sb.append("VOLATILE SESSIONS  : ISOLATED (Zero localStorage/WebSQL disk persistence)\n");
         sb.append("CACHE PROTOCOL     : LOAD_NO_CACHE (In-memory volatile RAM only)\n");
         sb.append("INJECTED HEADERS   : DNT: 1 | Sec-GPC: 1\n");
-        sb.append("USER-AGENT         : ").append(settings.isDesktopMode() ? "Desktop Site (Linux/X11)" : "Mobile Safe WebKit").append("\n");
+        sb.append("USER-AGENT         : ").append(settings.isDesktopMode() ? "Desktop Version (Windows/Chrome)" : "Mobile Safe WebKit").append("\n");
         sb.append("=====================================================\n");
         sb.append("[TIP] Tap [RUN DIAGNOSTIC PROBE] below to test live DNS and socket connectivity.");
 
@@ -903,6 +925,9 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
 
         // 5. Reset to clean home tab
         addNewTab(null);
+        if (desktopCursorController != null) {
+            desktopCursorController.dismissContextMenu();
+        }
 
         Toast.makeText(this, R.string.purged_success, Toast.LENGTH_SHORT).show();
     }
@@ -970,11 +995,17 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
     }
 
     private void showSettingsDialog() {
+        final boolean[] previousDesktopMode = { settings.isDesktopMode() };
         SettingsDialog.show(this, settings, new SettingsDialog.Callback() {
             @Override
             public void onSettingsChanged() {
                 for (GhostTab tab : tabs) {
                     tab.getWebView().applyPreferences(settings);
+                }
+                boolean nowDesktopMode = settings.isDesktopMode();
+                if (nowDesktopMode != previousDesktopMode[0]) {
+                    previousDesktopMode[0] = nowDesktopMode;
+                    applyDesktopVersionMode(nowDesktopMode, true, true);
                 }
             }
 
@@ -983,6 +1014,164 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
                 executeGhostPurge();
             }
         });
+    }
+
+    // ==========================================
+    // Desktop Version Virtual Cursor Controller
+    // ==========================================
+
+    private void initDesktopCursorController() {
+        View overlayContainer = findViewById(R.id.desktopOverlayRoot);
+        if (overlayContainer == null) return;
+
+        desktopCursorController = new DesktopCursorController(this, overlayContainer, new DesktopCursorController.HostCallback() {
+            @Override
+            public GhostWebView getActiveWebView() {
+                GhostTab tab = getActiveTab();
+                if (tab != null && !tab.isHome() && !tab.hasError()
+                        && tab.getWebView() != null && tab.getWebView().getVisibility() == View.VISIBLE) {
+                    return tab.getWebView();
+                }
+                return null;
+            }
+
+            @Override
+            public View getActiveContentView() {
+                if (errorLayout != null && errorLayout.getVisibility() == View.VISIBLE) {
+                    return errorLayout;
+                }
+                if (homeLayout != null && homeLayout.getVisibility() == View.VISIBLE) {
+                    return homeLayout;
+                }
+                GhostTab tab = getActiveTab();
+                return tab != null ? tab.getWebView() : null;
+            }
+
+            @Override
+            public boolean isJavaScriptEnabled() {
+                return settings != null && !settings.isBlockJs();
+            }
+
+            @Override
+            public void onOpenUrlInNewTab(String url) {
+                addNewTab(url);
+            }
+
+            @Override
+            public void onOpenUrlInCurrentTab(String url) {
+                loadUrlInActiveTab(url);
+            }
+
+            @Override
+            public void onCopyText(String text, String toastMessage) {
+                copyToClipboard(text, toastMessage);
+            }
+
+            @Override
+            public void onShareUrl(String url) {
+                shareUrl(url);
+            }
+
+            @Override
+            public void onDownloadUrl(String url) {
+                downloadFile(url);
+            }
+
+            @Override
+            public void onNavigateBack() {
+                if (backBtn != null) backBtn.performClick();
+            }
+
+            @Override
+            public void onNavigateForward() {
+                if (forwardBtn != null) forwardBtn.performClick();
+            }
+
+            @Override
+            public void onReloadPage() {
+                GhostTab tab = getActiveTab();
+                if (tab != null && tab.getWebView() != null) {
+                    tab.getWebView().reload();
+                }
+            }
+
+            @Override
+            public void onOpenFindInPage() {
+                if (findInPageBar != null) {
+                    findInPageBar.setVisibility(View.VISIBLE);
+                    findInPageBar.bringToFront();
+                    if (findQueryEditText != null) {
+                        findQueryEditText.requestFocus();
+                        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) {
+                            imm.showSoftInput(findQueryEditText, InputMethodManager.SHOW_IMPLICIT);
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void onDisableDesktopModeRequested() {
+                applyDesktopVersionMode(false, true, true);
+            }
+
+            @Override
+            public void onFocusWebViewRequested() {
+                if (urlEditText != null && urlEditText.hasFocus()) {
+                    urlEditText.clearFocus();
+                    urlEditText.setCursorVisible(false);
+                }
+                GhostTab tab = getActiveTab();
+                if (tab != null && tab.getWebView() != null && tab.getWebView().getVisibility() == View.VISIBLE) {
+                    tab.getWebView().requestFocus();
+                }
+            }
+        });
+    }
+
+    private void toggleDesktopVersionMode() {
+        boolean nextState = !settings.isDesktopMode();
+        applyDesktopVersionMode(nextState, true, true);
+    }
+
+    private void applyDesktopVersionMode(boolean enabled, boolean reloadActivePage, boolean showFeedbackToast) {
+        settings.setDesktopMode(enabled);
+        for (GhostTab tab : tabs) {
+            tab.getWebView().applyPreferences(settings);
+        }
+
+        if (desktopModeBtn != null) {
+            if (enabled) {
+                desktopModeBtn.setBackgroundResource(R.drawable.bg_desktop_toggle_active);
+                desktopModeBtn.setColorFilter(0xFFFFFFFF);
+            } else {
+                android.util.TypedValue outValue = new android.util.TypedValue();
+                getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true);
+                desktopModeBtn.setBackgroundResource(outValue.resourceId);
+                desktopModeBtn.setColorFilter(0xFFB4B4B4);
+            }
+        }
+
+        if (desktopCursorController != null) {
+            if (enabled) {
+                desktopCursorController.enable();
+            } else {
+                desktopCursorController.disable();
+            }
+        }
+
+        if (reloadActivePage) {
+            GhostTab activeTab = getActiveTab();
+            if (activeTab != null && !activeTab.isHome() && !activeTab.hasError() && activeTab.getWebView() != null) {
+                activeTab.getWebView().reload();
+            }
+        }
+
+        if (showFeedbackToast) {
+            Toast.makeText(this,
+                    enabled ? R.string.desktop_version_on : R.string.desktop_version_off,
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     // ==========================================
@@ -1025,10 +1214,16 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
     }
 
     private void copyToClipboard(String text) {
+        copyToClipboard(text, getString(R.string.link_copied));
+    }
+
+    private void copyToClipboard(String text, String toastMessage) {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        ClipData clip = ClipData.newPlainText("URL", text);
-        clipboard.setPrimaryClip(clip);
-        Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show();
+        if (clipboard != null) {
+            ClipData clip = ClipData.newPlainText("Ghostly", text);
+            clipboard.setPrimaryClip(clip);
+            Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void shareUrl(String url) {
@@ -1059,6 +1254,11 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
 
     @Override
     public void onBackPressed() {
+        if (desktopCursorController != null && desktopCursorController.isContextMenuOpen()) {
+            desktopCursorController.dismissContextMenu();
+            return;
+        }
+
         if (findInPageBar.getVisibility() == View.VISIBLE) {
             findInPageBar.setVisibility(View.GONE);
             GhostTab activeTab = getActiveTab();
@@ -1120,6 +1320,9 @@ public class MainActivity extends Activity implements GhostVpnManager.StateListe
 
     @Override
     protected void onDestroy() {
+        if (desktopCursorController != null) {
+            desktopCursorController.destroy();
+        }
         GhostVpnManager.getInstance(this).removeListener(this);
         for (GhostTab tab : tabs) {
             tab.destroy();

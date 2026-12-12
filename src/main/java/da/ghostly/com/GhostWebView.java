@@ -16,10 +16,15 @@ import java.util.Map;
  */
 public class GhostWebView extends WebView {
 
+    public interface OnScrollListener {
+        void onScrollChanged(int l, int t, int oldl, int oldt);
+    }
+
     private static final String DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
     private String defaultUserAgent;
     private GhostSettings ghostSettings;
+    private OnScrollListener onScrollListener;
 
     public GhostWebView(Context context) {
         super(context);
@@ -125,8 +130,21 @@ public class GhostWebView extends WebView {
         }
     }
 
+    public void setOnScrollListener(OnScrollListener listener) {
+        this.onScrollListener = listener;
+    }
+
+    @Override
+    protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+        super.onScrollChanged(l, t, oldl, oldt);
+        if (onScrollListener != null) {
+            onScrollListener.onScrollChanged(l, t, oldl, oldt);
+        }
+    }
+
     @Override
     public void destroy() {
+        onScrollListener = null;
         try {
             stopLoading();
             loadUrl("about:blank");
