@@ -56,10 +56,6 @@ da.ghostly.com/
 
 Toggling **Desktop Version** (from the top toolbar icon or `Settings -> Desktop Version`) switches the WebView User-Agent to desktop, displays an on-screen virtual cursor overlay, and reveals a draggable floating control bar with a trackpad, **Left Click**, and **Right Click** controls. Disabling the mode hides all overlay UI and cleans up layout, scroll, touch, and JavaScript cursor state.
 
-- **Synthetic Event Trust (`isTrusted === false`)**: JavaScript-dispatched `PointerEvent` / `MouseEvent` (`button: 2`, `contextmenu`) calls are untrusted and cannot force Android WebView/Chromium to open the native OS context menu. When a site's `contextmenu` handler does not call `preventDefault()`, Ghostly opens an in-app monochrome context menu anchored to the virtual cursor.
-- **Cross-Origin `<iframe>` Boundaries**: Same-origin iframes are traversed recursively via `document.elementFromPoint` and offset bounding rects. Cross-origin iframes block DOM inspection and synthetic event dispatch via the Same-Origin Policy (`SecurityError` / null `contentDocument`); **Left Click** still reaches them via trusted native Android `MotionEvent` dispatch, while **Right Click** displays the in-app fallback menu with a cross-origin restriction notice.
-- **JavaScript Disabled**: When **Block JavaScript** is enabled in Settings, `evaluateJavascript` does not execute; **Left Click** continues to work via native `MotionEvent`, and **Right Click** falls back immediately to `WebView.HitTestResult` and browser-level actions.
-
 ---
 
 ## Building & Running
